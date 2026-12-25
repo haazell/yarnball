@@ -106,6 +106,27 @@ impl Decimal {
         
         Ok(Self::new(significand, exponent))
     }
+
+    /// Converts an [`f64`] into a [`Decimal`].
+    /// 
+    /// Like [`Decimal::normalize`], this may introduce small floating-point
+    /// rounding errors.
+    /// 
+    /// # Panics
+    /// 
+    /// Panics if `value` is non-finite.
+    #[must_use]
+    #[track_caller]
+    pub fn from_f64(value: f64) -> Self {
+        Self::normalize(value, 0)
+            .expect("`f64` base 10 exponent always fits in an `i64`")
+    }
+
+    /// Creates a value equal to `10^exponent`.
+    #[must_use]
+    pub fn pow10(exponent: i64) -> Self {
+        Self::new(1.0, exponent)
+    }
 }
 
 /// The error returned by [`Decimal::normalize`] when the normalized exponent
