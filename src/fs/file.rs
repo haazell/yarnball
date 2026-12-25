@@ -1,5 +1,7 @@
 use super::{ReadError, ReadErrorKind, WriteError, WriteErrorKind};
-use std::{fs, path::Path, io::{self, Write as _}};
+use std::{fs, path::{Path, PathBuf}, io::{self, Write as _}};
+use thiserror::Error;
+use miette::Diagnostic;
 use serde::{Serialize, de::DeserializeOwned};
 use tempfile::NamedTempFile;
 
@@ -72,4 +74,25 @@ fn write_atomic(path: &Path, contents: &[u8]) -> io::Result<()> {
     temp.persist(path)?;
 
     Ok(())
+}
+
+/// Removes the file at `path`.
+pub(crate) fn remove<P>(path: P) -> Result<(), RemoveError>
+where
+    P: AsRef<Path>,
+{
+    let path = path.as_ref();
+    fs::remove_file(path)
+        .map_err(|source| RemoveError { source, path: path.to_owned() })
+}
+
+/// Wraps an [`io::Error`] with the path passed to [`remove`] attached
+/// for diagnostics.
+#[derive(Debug, Error, Diagnostic)]
+#[error("failed to remove `{path}`")]
+#[diagnostic(code(fs::file::remove))]
+pub(crate) struct RemoveError {
+    #[source]
+    pub source: io::Error,
+    pub path: PathBuf,
 }
