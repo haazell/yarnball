@@ -31,7 +31,6 @@ where
 {
     fn inner(path: &Path) -> io::Result<Vec<PathBuf>> {
         let mut paths = fs::read_dir(path)?
-            .into_iter()
             .map(|result| result.map(|entry| entry.path()))
             .collect::<io::Result<Vec<_>>>()?;
 
