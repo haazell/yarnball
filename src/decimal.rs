@@ -1,3 +1,5 @@
+mod cmp;
+
 use thiserror::Error;
 
 /// An unsigned floating-point number stored as `significand × 10^exponent`.
