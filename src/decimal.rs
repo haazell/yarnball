@@ -141,3 +141,73 @@ pub enum NormalizeError {
     #[error("value is too small")]
     Underflow,
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{Decimal, NormalizeError};
+    use std::panic::catch_unwind;
+
+    #[test]
+    fn zero_is_canonical() {
+        for zero in [
+            Decimal::new(0.0, 0),
+            Decimal::normalize(0.0, 100).unwrap(),
+        ] {
+            assert_eq!(zero.significand, Decimal::ZERO.significand);
+            assert_eq!(zero.exponent, Decimal::ZERO.exponent);
+        }
+    }
+
+    #[test]
+    fn new_rejects_non_finite_significand() {
+        for non_finite in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            assert!(catch_unwind(|| Decimal::new(non_finite, 0)).is_err());
+        }
+    }
+
+    #[test]
+    #[should_panic = "expected nonnegative significand"]
+    fn new_rejects_negative_significand() {
+        let _ = Decimal::new(-1.0, 0);
+    }
+
+    #[test]
+    #[should_panic = "expected zero exponent"]
+    fn new_rejects_zero_significand_and_nonzero_exponent() {
+        let _ = Decimal::new(0.0, 1);
+    }
+
+    #[test]
+    #[should_panic = "expected significand in `1.0..10.0`"]
+    fn new_rejects_significand_between_zero_and_one() {
+        let _ = Decimal::new(0.5, 0);
+    }
+
+    #[test]
+    #[should_panic = "expected significand in `1.0..10.0`"]
+    fn new_rejects_significand_of_ten() {
+        let _ = Decimal::new(10.0, 0);
+    }
+
+    #[test]
+    fn normalize_moves_significand_into_range() {
+        assert_eq!(Decimal::normalize(10.0, 0), Ok(Decimal::new(1.0, 1)));
+        assert_eq!(Decimal::normalize(0.1, 0), Ok(Decimal::new(1.0, -1)));
+    }
+
+    #[test]
+    fn normalize_overflows_at_i64_max() {
+        assert_eq!(Decimal::normalize(10.0, i64::MAX), Err(NormalizeError::Overflow));
+    }
+
+    #[test]
+    fn normalize_underflows_at_i64_min() {
+        assert_eq!(Decimal::normalize(0.1, i64::MIN), Err(NormalizeError::Underflow));
+    }
+
+    #[test]
+    fn from_f64_never_overflows_or_underflows() {
+        let _ = Decimal::from_f64(f64::MAX);
+        let _ = Decimal::from_f64(f64::MIN_POSITIVE);
+    }
+}
