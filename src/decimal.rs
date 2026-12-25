@@ -40,3 +40,81 @@ impl Decimal {
         self.exponent
     }
 }
+
+impl Decimal {
+    /// Creates a value equal to `significand × 10^exponent`.
+    /// 
+    /// # Panics
+    /// 
+    /// Panics if:
+    /// - `significand` is non-finite or negative
+    /// - `significand` is zero and `exponent` is nonzero
+    /// - `significand` is nonzero and not in `1.0..10.0`
+    #[must_use]
+    #[track_caller]
+    pub const fn new(significand: f64, exponent: i64) -> Self {
+        assert!(significand.is_finite(), "expected finite significand");
+        assert!(significand >= 0.0, "expected nonnegative significand");
+        
+        if significand == 0.0 {
+            assert!(exponent == 0, "expected zero exponent with zero significand");
+            return Self::ZERO;
+        }
+
+        assert!(
+            significand.abs() >= 1.0 && significand.abs() < 10.0,
+            "expected significand in `1.0..10.0` for nonzero values",
+        );
+
+        Self { significand, exponent }
+    }
+
+    /// Creates a value equal to `significand × 10^exponent`, normalizing it
+    /// so that `1.0 <= significand < 10.0`.
+    /// 
+    /// Normalization may introduce small floating-point rounding errors.
+    /// 
+    /// # Errors
+    /// 
+    /// Returns [`Err`] if the normalized exponent does not fit in an [`i64`].
+    /// 
+    /// # Panics
+    /// 
+    /// Panics if `significand` is non-finite or negative.
+    #[track_caller]
+    pub fn normalize(mut significand: f64, mut exponent: i64) -> Result<Self, NormalizeError> {
+        assert!(significand.is_finite(), "expected finite significand, found {significand}");
+        assert!(significand >= 0.0, "expected nonnegative significand, found {significand}");
+
+        if significand == 0.0 {
+            return Ok(Self::ZERO);
+        }
+
+        while significand >= 10.0 {
+            significand /= 10.0;
+            exponent = exponent
+                .checked_add(1)
+                .ok_or(NormalizeError::Overflow)?;
+        }
+
+        while significand < 1.0 {
+            significand *= 10.0;
+            exponent = exponent
+                .checked_sub(1)
+                .ok_or(NormalizeError::Underflow)?;
+        }
+        
+        Ok(Self::new(significand, exponent))
+    }
+}
+
+/// The error returned by [`Decimal::normalize`] when the normalized exponent
+/// does not fit in an [`i64`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
+pub enum NormalizeError {
+    #[error("value is too large")]
+    Overflow,
+
+    #[error("value is too small")]
+    Underflow,
+}
