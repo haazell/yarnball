@@ -38,3 +38,31 @@ impl Decimal {
         self.exponent
     }
 }
+
+impl Decimal {
+    /// Creates a value equal to `significand × 10^exponent`.
+    /// 
+    /// # Panics
+    /// 
+    /// Panics if:
+    /// - `significand` is not finite
+    /// - `significand` is zero and `exponent` is nonzero
+    /// - `significand` is nonzero and not in `1.0..10.0`
+    #[must_use]
+    #[track_caller]
+    pub const fn new(significand: f64, exponent: i64) -> Self {
+        assert!(significand.is_finite(), "expected finite significand");
+        
+        if significand == 0.0 {
+            assert!(exponent == 0, "expected zero exponent with zero significand");
+            return Self::ZERO;
+        }
+
+        assert!(
+            significand.abs() >= 1.0 && significand.abs() < 10.0,
+            "expected significand in `1.0..10.0` for nonzero values",
+        );
+
+        Self { significand, exponent }
+    }
+}
