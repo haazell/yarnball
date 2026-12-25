@@ -1,3 +1,6 @@
+pub(crate) mod file;
+pub(crate) mod dir;
+
 use std::{path::PathBuf, io};
 use thiserror::Error;
 use miette::Diagnostic;
@@ -27,7 +30,7 @@ pub(crate) enum ReadErrorKind {
     Toml(#[from] toml::de::Error),
 }
 
-/// A [`WriteErrorKind`] with the path attached for diagnostics.
+/// A [`ReadErrorKind`] with the path attached for diagnostics.
 #[derive(Debug, Error, Diagnostic)]
 #[error("failed to write `{path}`")]
 pub(crate) struct WriteError {
