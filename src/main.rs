@@ -2,5 +2,6 @@
 
 mod decimal;
 mod fs;
+mod game;
 
 fn main() {}
