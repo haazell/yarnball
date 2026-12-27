@@ -4,6 +4,9 @@ mod arith;
 use thiserror::Error;
 
 /// An unsigned floating-point number stored as `significand × 10^exponent`.
+/// 
+/// Arithmetic operators saturate to [`MAX`](Self::MAX) and [`ZERO`](Self::ZERO)
+/// when too large and too small respectively.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Decimal {
     significand: f64,
