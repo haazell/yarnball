@@ -1,5 +1,5 @@
 use super::{Decimal, NormalizeError};
-use std::ops::{Add, AddAssign, Mul, MulAssign, Div, DivAssign};
+use std::ops::{Add, AddAssign, Sub, SubAssign, Mul, MulAssign, Div, DivAssign};
 
 impl Decimal {
     /// Computes `self^exponent`, saturating if the result is out of range.
@@ -36,6 +36,30 @@ impl Add for Decimal {
 impl AddAssign for Decimal {
     fn add_assign(&mut self, rhs: Self) {
         *self = *self + rhs;
+    }
+}
+
+impl Sub for Decimal {
+    type Output = Self;
+
+    fn sub(self, rhs: Self) -> Self::Output {
+        if self <= rhs {
+            return Self::ZERO;
+        }
+
+        if rhs == Self::ZERO {
+            return self;
+        }
+
+        let gap = self.exponent.abs_diff(rhs.exponent);
+        let significand = self.significand - rhs.significand / pow10(gap);
+        saturate(Self::normalize(significand, self.exponent))
+    }
+}
+
+impl SubAssign for Decimal {
+    fn sub_assign(&mut self, rhs: Self) {
+        *self = *self - rhs;
     }
 }
 
@@ -193,6 +217,22 @@ mod tests {
     #[test]
     fn add_saturates_out_of_range() {
         assert_eq!(Decimal::MAX + Decimal::MAX, Decimal::MAX);
+    }
+
+    #[test]
+    fn sub_aligns_exponents() {
+        assert_eq!(Decimal::new(1.0, 2) - Decimal::new(5.0, 1), Decimal::new(5.0, 1));
+    }
+
+    #[test]
+    fn sub_zero_is_identity() {
+        let value = Decimal::new(2.0, -500);
+        assert_eq!(value - Decimal::ZERO, value);
+    }
+
+    #[test]
+    fn sub_saturates_out_of_range() {
+        assert_eq!(Decimal::ZERO - Decimal::MAX, Decimal::ZERO);
     }
 
     #[test]
