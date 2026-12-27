@@ -1,5 +1,35 @@
 use super::{Decimal, NormalizeError};
-use std::ops::{Mul, MulAssign, Div, DivAssign};
+use std::ops::{Add, AddAssign, Mul, MulAssign, Div, DivAssign};
+
+impl Add for Decimal {
+    type Output = Self;
+
+    fn add(self, rhs: Self) -> Self::Output {
+        if self == Self::ZERO {
+            return rhs;
+        }
+        
+        if rhs == Self::ZERO {
+            return self;
+        }
+
+        let (bigger, smaller) = if self.exponent >= rhs.exponent {
+            (self, rhs)
+        } else {
+            (rhs, self)
+        };
+
+        let gap = bigger.exponent.abs_diff(smaller.exponent);
+        let significand = bigger.significand + smaller.significand / pow10(gap);
+        saturate(Self::normalize(significand, bigger.exponent))
+    }
+}
+
+impl AddAssign for Decimal {
+    fn add_assign(&mut self, rhs: Self) {
+        *self = *self + rhs;
+    }
+}
 
 impl Mul for Decimal {
     type Output = Self;
@@ -43,6 +73,31 @@ impl DivAssign for Decimal {
     fn div_assign(&mut self, rhs: Self) {
         *self = *self / rhs;
     }
+}
+
+/// Computes `10^n` as an [`f64`], returning [`f64::INFINITY`] once the result
+/// exceeds [`f64::MAX`].
+fn pow10(exponent: u64) -> f64 {
+    pow(10.0, exponent, 1.0)
+}
+
+/// Computes `base^exponent` using repeated squaring.
+fn pow<T>(mut base: T, mut exponent: u64, one: T) -> T
+where
+    T: Copy + Mul<Output = T>,
+{
+    let mut result = one;
+
+    while exponent > 0 {
+        if exponent & 1 == 1 {
+            result = result * base;
+        }
+
+        base = base * base;
+        exponent >>= 1;
+    }
+
+    result
 }
 
 /// Like [`Decimal::normalize`], but takes an [`i128`] exponent.
@@ -90,6 +145,18 @@ fn saturate(result: Result<Decimal, NormalizeError>) -> Decimal {
 #[cfg(test)]
 mod tests {
     use super::Decimal;
+
+    #[test]
+    fn add_zero_is_identity() {
+        assert_eq!(Decimal::ZERO + Decimal::ZERO, Decimal::ZERO);
+        assert_eq!(Decimal::ZERO + Decimal::MAX, Decimal::MAX);
+        assert_eq!(Decimal::MAX + Decimal::ZERO, Decimal::MAX);
+    }
+
+    #[test]
+    fn add_saturates_out_of_range() {
+        assert_eq!(Decimal::MAX + Decimal::MAX, Decimal::MAX);
+    }
 
     #[test]
     fn mul_by_zero_is_zero() {
