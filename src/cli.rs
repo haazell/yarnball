@@ -58,7 +58,7 @@ pub(crate) struct Dir {
     pub which: Option<DirKind>,
 }
 
-#[derive(Debug, Clone, ValueEnum)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
 pub(crate) enum DirKind {
     /// Settings.
     Config,
