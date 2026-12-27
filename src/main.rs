@@ -2,6 +2,7 @@
 
 mod decimal;
 mod fs;
+mod cli;
 mod game;
 
 fn main() {}
