@@ -1,4 +1,5 @@
 mod cmp;
+mod arith;
 
 use thiserror::Error;
 

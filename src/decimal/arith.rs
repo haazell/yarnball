@@ -1,0 +1,90 @@
+use super::{Decimal, NormalizeError};
+use std::ops::{Mul, MulAssign};
+
+impl Mul for Decimal {
+    type Output = Self;
+
+    fn mul(self, rhs: Self) -> Self::Output {
+        if self == Self::ZERO || rhs == Self::ZERO {
+            return Self::ZERO;
+        }
+        
+        let significand = self.significand * rhs.significand;
+        let exponent = i128::from(self.exponent) + i128::from(rhs.exponent);
+        saturate(normalize_with_wide_exponent(significand, exponent))
+    }
+}
+
+impl MulAssign for Decimal {
+    fn mul_assign(&mut self, rhs: Self) {
+        *self = *self * rhs;
+    }
+}
+
+/// Like [`Decimal::normalize`], but takes an [`i128`] exponent.
+#[track_caller]
+fn normalize_with_wide_exponent(
+    mut significand: f64,
+    mut exponent: i128,
+) -> Result<Decimal, NormalizeError> {
+    // This looks a lot like `Decimal::normalize`, but de-duplicating it would
+    // mean making `normalize` call this function. Only arithmetic needs the
+    // wide exponent, so I'd rather accept the duplication.
+
+    assert!(significand.is_finite(), "expected finite significand, found {significand}");
+    assert!(significand >= 0.0, "expected nonnegative significand, found {significand}");
+
+    if significand == 0.0 {
+        return Ok(Decimal::ZERO);
+    }
+
+    while significand >= 10.0 {
+        significand /= 10.0;
+        exponent += 1;
+    }
+
+    while significand < 1.0 {
+        significand *= 10.0;
+        exponent -= 1;
+    }
+
+    match i64::try_from(exponent) {
+        Ok(exponent) => Decimal::normalize(significand, exponent),
+        Err(_) if exponent < 0 => Err(NormalizeError::Underflow),
+        Err(_) => Err(NormalizeError::Overflow),
+    }
+}
+
+fn saturate(result: Result<Decimal, NormalizeError>) -> Decimal {
+    match result {
+        Ok(value) => value,
+        Err(NormalizeError::Overflow) => Decimal::MAX,
+        Err(NormalizeError::Underflow) => Decimal::ZERO,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Decimal;
+
+    #[test]
+    fn mul_by_zero_is_zero() {
+        assert_eq!(Decimal::ZERO * Decimal::ZERO, Decimal::ZERO);
+        assert_eq!(Decimal::ZERO * Decimal::MAX, Decimal::ZERO);
+        assert_eq!(Decimal::MAX * Decimal::ZERO, Decimal::ZERO);
+    }
+
+    #[test]
+    fn mul_saturates_out_of_range() {
+        assert_eq!(Decimal::MAX * Decimal::MAX, Decimal::MAX);
+        assert_eq!(Decimal::MIN_POSITIVE * Decimal::MIN_POSITIVE, Decimal::ZERO);
+    }
+
+    #[test]
+    fn mul_does_not_underflow_when_carry_fits() {
+        assert_eq!(
+            Decimal::new(5.0, i64::MIN) * Decimal::new(5.0, -1),
+            Decimal::new(2.5, i64::MIN),
+        );
+    }
+}
