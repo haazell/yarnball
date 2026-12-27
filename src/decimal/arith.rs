@@ -147,6 +147,12 @@ mod tests {
     use super::Decimal;
 
     #[test]
+    fn add_aligns_exponents() {
+        assert_eq!(Decimal::new(5.0, 1) + Decimal::new(1.0, 2), Decimal::new(1.5, 2));
+        assert_eq!(Decimal::new(1.0, 2) + Decimal::new(5.0, 1), Decimal::new(1.5, 2));
+    }
+
+    #[test]
     fn add_zero_is_identity() {
         assert_eq!(Decimal::ZERO + Decimal::ZERO, Decimal::ZERO);
         assert_eq!(Decimal::ZERO + Decimal::MAX, Decimal::MAX);
@@ -156,6 +162,11 @@ mod tests {
     #[test]
     fn add_saturates_out_of_range() {
         assert_eq!(Decimal::MAX + Decimal::MAX, Decimal::MAX);
+    }
+
+    #[test]
+    fn mul_adds_exponents() {
+        assert_eq!(Decimal::new(2.0, 3) * Decimal::new(3.0, 4), Decimal::new(6.0, 7));
     }
 
     #[test]
@@ -177,6 +188,11 @@ mod tests {
             Decimal::new(5.0, i64::MIN) * Decimal::new(5.0, -1),
             Decimal::new(2.5, i64::MIN),
         );
+    }
+
+    #[test]
+    fn div_subtracts_exponents() {
+        assert_eq!(Decimal::new(6.0, 7) / Decimal::new(3.0, 4), Decimal::new(2.0, 3));
     }
 
     #[test]
