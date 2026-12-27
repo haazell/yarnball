@@ -73,7 +73,7 @@ fn normalize_with_wide_exponent(
     }
 
     match i64::try_from(exponent) {
-        Ok(exponent) => Decimal::normalize(significand, exponent),
+        Ok(exponent) => Ok(Decimal::new(significand, exponent)),
         Err(_) if exponent < 0 => Err(NormalizeError::Underflow),
         Err(_) => Err(NormalizeError::Overflow),
     }
