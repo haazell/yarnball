@@ -1,0 +1,113 @@
+use std::path::{Path, PathBuf};
+use directories::ProjectDirs;
+
+/// The file and directory paths used by the game.
+#[derive(Debug, Clone)]
+#[expect(
+    clippy::struct_field_names,
+    reason = "`PathBuf` doesn't say whether a path is a file or directory, so the `_dir` suffix does",
+)]
+pub(crate) struct Paths {
+    config_dir: PathBuf,
+    data_dir: PathBuf,
+    state_dir: PathBuf,
+}
+
+impl Paths {
+    /// Builds [`Paths`] from directory overrides, using the platform default for
+    /// any that is [`None`].
+    /// 
+    /// Returns [`None`] if a default is needed but no home directory was found.
+    #[must_use]
+    pub fn new(
+        config_dir: Option<PathBuf>,
+        data_dir: Option<PathBuf>,
+        state_dir: Option<PathBuf>,
+    ) -> Option<Self> {
+        fn resolve_dir<D>(
+            dirs: Option<&ProjectDirs>,
+            explicit: Option<PathBuf>,
+            default: D,
+        ) -> Option<PathBuf>
+        where
+            D: FnOnce(&ProjectDirs) -> &Path,
+        {
+            explicit.map_or_else(|| Some(default(dirs?).to_owned()), Some)
+        }
+
+        let dirs = ProjectDirs::from("", "", env!("CARGO_PKG_NAME"));
+
+        let config_dir = resolve_dir(
+            dirs.as_ref(),
+            config_dir,
+            ProjectDirs::config_dir,
+        )?;
+        let data_dir = resolve_dir(
+            dirs.as_ref(),
+            data_dir,
+            ProjectDirs::data_dir,
+        )?;
+        let state_dir = resolve_dir(
+            dirs.as_ref(),
+            state_dir,
+            |dirs| dirs.state_dir().unwrap_or(dirs.data_local_dir()),
+        )?;
+
+        Some(Self { config_dir, data_dir, state_dir })
+    }
+
+    #[must_use]
+    pub fn config_dir(&self) -> &Path {
+        &self.config_dir
+    }
+
+    #[must_use]
+    pub fn data_dir(&self) -> &Path {
+        &self.data_dir
+    }
+
+    #[must_use]
+    pub fn state_dir(&self) -> &Path {
+        &self.state_dir
+    }
+}
+
+impl Paths {
+    /// Returns every directory used.
+    #[must_use]
+    pub fn dirs(&self) -> [PathBuf; 6] {
+        [
+            self.config_dir().to_owned(),
+            self.data_dir().to_owned(),
+            self.state_dir().to_owned(),
+            self.saves_dir(),
+            self.mods_dir(),
+            self.logs_dir(),
+        ]
+    }
+
+    #[must_use]
+    pub fn config_file(&self) -> PathBuf {
+        self.config_dir().join("config.toml")
+    }
+
+    #[must_use]
+    pub fn saves_dir(&self) -> PathBuf {
+        self.data_dir().join("saves")
+    }
+
+    #[must_use]
+    pub fn mods_dir(&self) -> PathBuf {
+        self.data_dir().join("mods")
+    }
+
+    #[must_use]
+    pub fn logs_dir(&self) -> PathBuf {
+        self.state_dir().join("logs")
+    }
+
+    #[must_use]
+    pub fn latest_save_file(&self) -> PathBuf {
+        self.state_dir().join("latest-save.json")
+    }
+}

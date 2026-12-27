@@ -3,6 +3,7 @@
 mod decimal;
 mod fs;
 mod cli;
+mod paths;
 mod game;
 
 fn main() {}
