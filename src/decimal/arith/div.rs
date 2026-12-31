@@ -1,4 +1,4 @@
-use super::{Decimal, normalize_with_wide_exponent, saturate};
+use super::{Decimal, saturating_normalize_with_wide_exponent};
 use std::ops::{Div, DivAssign};
 
 impl Div for Decimal {
@@ -14,7 +14,7 @@ impl Div for Decimal {
         
         let significand = self.significand / rhs.significand;
         let exponent = i128::from(self.exponent) - i128::from(rhs.exponent);
-        saturate(normalize_with_wide_exponent(significand, exponent))
+        saturating_normalize_with_wide_exponent(significand, exponent)
     }
 }
 

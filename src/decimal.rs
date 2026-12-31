@@ -113,6 +113,26 @@ impl Decimal {
         Ok(Self::new(significand, exponent))
     }
 
+    /// Creates a value equal to `significand × 10^exponent`, normalizing it
+    /// so that `1.0 <= significand < 10.0`.
+    /// 
+    /// The result is saturated to [`MAX`](Self::MAX) and [`ZERO`](Self::ZERO)
+    /// when too large and too small respectively.
+    /// 
+    /// Normalization may introduce small floating-point rounding errors.
+    /// 
+    /// # Panics
+    /// 
+    /// Panics if `significand` is non-finite or negative.
+    #[track_caller]
+    pub fn saturating_normalize(significand: f64, exponent: i64) -> Self {
+        match Self::normalize(significand, exponent) {
+            Ok(value) => value,
+            Err(NormalizeError::Overflow) => Decimal::MAX,
+            Err(NormalizeError::Underflow) => Decimal::ZERO,
+        }
+    }
+
     /// Converts an [`f64`] into a [`Decimal`].
     /// 
     /// Like [`Decimal::normalize`], this may introduce small floating-point
@@ -207,6 +227,12 @@ mod tests {
     #[test]
     fn normalize_underflows_at_i64_min() {
         assert_eq!(Decimal::normalize(0.1, i64::MIN), Err(NormalizeError::Underflow));
+    }
+
+    #[test]
+    fn saturating_normalize_saturates_out_of_range() {
+        assert_eq!(Decimal::saturating_normalize(10.0, i64::MAX), Decimal::MAX);
+        assert_eq!(Decimal::saturating_normalize(0.1, i64::MIN), Decimal::ZERO);
     }
 
     #[test]

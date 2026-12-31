@@ -1,4 +1,4 @@
-use super::{Decimal, pow10, saturate};
+use super::{Decimal, pow10};
 use std::ops::{Add, AddAssign};
 
 impl Add for Decimal {
@@ -21,7 +21,7 @@ impl Add for Decimal {
 
         let gap = bigger.exponent.abs_diff(smaller.exponent);
         let significand = bigger.significand + smaller.significand / pow10(gap);
-        saturate(Self::normalize(significand, bigger.exponent))
+        Self::saturating_normalize(significand, bigger.exponent)
     }
 }
 

@@ -4,7 +4,7 @@ mod mul;
 mod div;
 mod powu;
 
-use super::{Decimal, NormalizeError};
+use super::Decimal;
 use std::ops::Mul;
 
 /// Computes `10^n` as an [`f64`], returning [`f64::INFINITY`] once the result
@@ -32,13 +32,13 @@ where
     result
 }
 
-/// Like [`Decimal::normalize`], but takes an [`i128`] exponent.
+/// Like [`Decimal::saturating_normalize`], but takes an [`i128`] exponent.
 #[track_caller]
-fn normalize_with_wide_exponent(
+fn saturating_normalize_with_wide_exponent(
     mut significand: f64,
     mut exponent: i128,
-) -> Result<Decimal, NormalizeError> {
-    // This looks a lot like `Decimal::normalize`, but de-duplicating it would
+) -> Decimal {
+    // This looks a lot like `Decimal::normalize`, but de-duplicating it would 
     // mean making `normalize` call this function. Only arithmetic needs the
     // wide exponent, so I'd rather accept the duplication.
 
@@ -46,7 +46,7 @@ fn normalize_with_wide_exponent(
     assert!(significand >= 0.0, "expected nonnegative significand, found {significand}");
 
     if significand == 0.0 {
-        return Ok(Decimal::ZERO);
+        return Decimal::ZERO;
     }
 
     while significand >= 10.0 {
@@ -60,16 +60,8 @@ fn normalize_with_wide_exponent(
     }
 
     match i64::try_from(exponent) {
-        Ok(exponent) => Ok(Decimal::new(significand, exponent)),
-        Err(_) if exponent < 0 => Err(NormalizeError::Underflow),
-        Err(_) => Err(NormalizeError::Overflow),
-    }
-}
-
-fn saturate(result: Result<Decimal, NormalizeError>) -> Decimal {
-    match result {
-        Ok(value) => value,
-        Err(NormalizeError::Overflow) => Decimal::MAX,
-        Err(NormalizeError::Underflow) => Decimal::ZERO,
+        Ok(exponent) => Decimal::new(significand, exponent),
+        Err(_) if exponent < 0 => Decimal::ZERO,
+        Err(_) => Decimal::MAX,
     }
 }

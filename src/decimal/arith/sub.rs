@@ -1,4 +1,4 @@
-use super::{Decimal, pow10, saturate};
+use super::{Decimal, pow10};
 use std::ops::{Sub, SubAssign};
 
 impl Sub for Decimal {
@@ -15,7 +15,7 @@ impl Sub for Decimal {
 
         let gap = self.exponent.abs_diff(rhs.exponent);
         let significand = self.significand - rhs.significand / pow10(gap);
-        saturate(Self::normalize(significand, self.exponent))
+        Self::saturating_normalize(significand, self.exponent)
     }
 }
 
