@@ -1,3 +1,5 @@
+mod arith;
+
 use crate::decimal::Decimal;
 
 /// An amount of yarn, the game's currency.
