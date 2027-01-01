@@ -75,12 +75,11 @@ impl Paths {
 impl Paths {
     /// Returns every directory used.
     #[must_use]
-    pub fn dirs(&self) -> [PathBuf; 6] {
+    pub fn dirs(&self) -> [PathBuf; 5] {
         [
             self.config_dir().to_owned(),
             self.data_dir().to_owned(),
             self.state_dir().to_owned(),
-            self.saves_dir(),
             self.mods_dir(),
             self.logs_dir(),
         ]
@@ -92,8 +91,8 @@ impl Paths {
     }
 
     #[must_use]
-    pub fn saves_dir(&self) -> PathBuf {
-        self.data_dir().join("saves")
+    pub fn save_file(&self) -> PathBuf {
+        self.data_dir().join("save.json")
     }
 
     #[must_use]
@@ -104,10 +103,5 @@ impl Paths {
     #[must_use]
     pub fn logs_dir(&self) -> PathBuf {
         self.state_dir().join("logs")
-    }
-
-    #[must_use]
-    pub fn latest_save_file(&self) -> PathBuf {
-        self.state_dir().join("latest-save.json")
     }
 }
